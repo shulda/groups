@@ -27,3 +27,7 @@ retriangulations. It proves the finite profile quotient construction from
 bounded integer metric EPPA and a finite-index normal free subgroup, using
 Rosendal's subgroup-product separation argument. The transfer modules also
 formalize the group maps associated with Hales–Jewett lines.
+
+The remaining proof obligations are the full sparse picture construction,
+the planar disk argument for injectivity of table development, and the
+Bass–Serre product argument needed to iterate finite family transfer.

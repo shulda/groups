@@ -1,6 +1,6 @@
 module
 
-public import Mathlib.GroupTheory.PushoutI
+public import Groups.Transfer.AmalgamMaps
 
 @[expose] public section
 
@@ -151,6 +151,104 @@ theorem lift_leaf (f : C →* X) (g : ∀ i, P i →* X)
   rw [lift, PushoutI.lift_of]
   exact PushoutI.lift_of
     (binaryMap f g i) (f.comp (c i)) (binaryMap_edge c l f g h i) (i := true) x
+
+theorem hom_ext {f g : StarAmalgam c l →* X}
+    (hC : f.comp (center c l) = g.comp (center c l))
+    (hP : ∀ i, f.comp (leaf c l i) = g.comp (leaf c l i)) : f = g := by
+  apply PushoutI.hom_ext _ hC
+  intro i
+  apply PushoutI.hom_ext_nonempty
+  intro b
+  cases b
+  · change (f.comp (PushoutI.of i)).comp (centerInBinary c l i) =
+      (g.comp (PushoutI.of i)).comp (centerInBinary c l i)
+    simpa only [MonoidHom.comp_assoc, center_factor] using hC
+  · exact hP i
+
+section Map
+
+variable {C' : Type u} {P' E' : ι → Type u}
+  [Group C'] [∀ i, Group (P' i)] [∀ i, Group (E' i)]
+variable (c' : ∀ i, E' i →* C') (l' : ∀ i, E' i →* P' i)
+variable (fC : C →* C') (fP : ∀ i, P i →* P' i) (fE : ∀ i, E i →* E' i)
+variable (hC : ∀ i, fC.comp (c i) = (c' i).comp (fE i))
+variable (hP : ∀ i, (fP i).comp (l i) = (l' i).comp (fE i))
+
+def binaryVertexMap (i : ι) :
+    (b : Bool) → PairVertex C (P i) b →* PairVertex C' (P' i) b
+  | false => fC
+  | true => fP i
+
+include hC hP in
+theorem binaryVertexMap_edge (i : ι) :
+    ∀ b, (binaryVertexMap fC fP i b).comp (pairEdge (c i) (l i) b) =
+      (pairEdge (c' i) (l' i) b).comp (fE i)
+  | false => hC i
+  | true => hP i
+
+def binaryAmalgamMap (i : ι) :
+    BinaryAmalgam c l i →* BinaryAmalgam c' l' i :=
+  amalgamMap (binaryVertexMap fC fP i) (fE i)
+    (binaryVertexMap_edge c l c' l' fC fP fE hC hP i)
+
+theorem binaryAmalgamMap_center (i : ι) :
+    (binaryAmalgamMap c l c' l' fC fP fE hC hP i).comp (centerInBinary c l i) =
+      (centerInBinary c' l' i).comp fC := by
+  apply MonoidHom.ext
+  intro x
+  exact amalgamMap_of (binaryVertexMap fC fP i) (fE i)
+    (binaryVertexMap_edge c l c' l' fC fP fE hC hP i) false x
+
+def map : StarAmalgam c l →* StarAmalgam c' l' :=
+  amalgamMap (binaryAmalgamMap c l c' l' fC fP fE hC hP) fC
+    (binaryAmalgamMap_center c l c' l' fC fP fE hC hP)
+
+@[simp]
+theorem map_center (x : C) :
+    map c l c' l' fC fP fE hC hP (center c l x) = center c' l' (fC x) :=
+  amalgamMap_base _ _ _ x
+
+@[simp]
+theorem map_leaf (i : ι) (x : P i) :
+    map c l c' l' fC fP fE hC hP (leaf c l i x) = leaf c' l' i (fP i x) := by
+  change amalgamMap _ _ _ (PushoutI.of (φ := centerInBinary c l) i (leafInBinary c l i x)) =
+    PushoutI.of (φ := centerInBinary c' l') i (leafInBinary c' l' i (fP i x))
+  rw [amalgamMap_of]
+  congr 1
+
+/-- A map of star diagrams is injective on their amalgams when all vertex and
+edge maps are injective and each vertex map reflects membership in the image
+of the appropriate edge group. -/
+theorem map_injective (hc : ∀ i, Function.Injective (c i))
+    (hl : ∀ i, Function.Injective (l i))
+    (hc' : ∀ i, Function.Injective (c' i)) (hl' : ∀ i, Function.Injective (l' i))
+    (hfC : Function.Injective fC) (hfP : ∀ i, Function.Injective (fP i))
+    (hfE : ∀ i, Function.Injective (fE i))
+    (hrC : ∀ i x, fC x ∈ (c' i).range → x ∈ (c i).range)
+    (hrP : ∀ i x, fP i x ∈ (l' i).range → x ∈ (l i).range) :
+    Function.Injective (map c l c' l' fC fP fE hC hP) := by
+  have hf i : ∀ b, Function.Injective (binaryVertexMap fC fP i b)
+    | false => hfC
+    | true => hfP i
+  have hr i : ∀ b x, binaryVertexMap fC fP i b x ∈ (pairEdge (c' i) (l' i) b).range →
+      x ∈ (pairEdge (c i) (l i) b).range
+    | false => hrC i
+    | true => hrP i
+  apply amalgamMap_injective _ _ _
+  · intro i
+    exact PushoutI.of_injective (φ := pairEdge (c i) (l i)) (binaryEdges_injective c l hc hl i) false
+  · intro i
+    exact PushoutI.of_injective (φ := pairEdge (c' i) (l' i))
+      (binaryEdges_injective c' l' hc' hl' i) false
+  · intro i
+    exact amalgamMap_injective _ _ _ (binaryEdges_injective c l hc hl i)
+      (binaryEdges_injective c' l' hc' hl' i) (hf i) (hr i) (hfE i)
+  · intro i x hx
+    exact (amalgamMap_mem_factor_iff _ _ _ (binaryEdges_injective c l hc hl i)
+      (binaryEdges_injective c' l' hc' hl' i) (hf i) (hr i) false x).mp hx
+  · exact hfC
+
+end Map
 
 end StarAmalgam
 end Transfer
