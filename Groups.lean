@@ -10,6 +10,9 @@ public import Groups.CosetPruning
 public import Groups.Development.Polygons
 public import Groups.Development.Boundary
 public import Groups.Development.Darts
+public import Groups.Development.DegreeTwo
+public import Groups.Development.ParallelCut
+public import Groups.Development.StarDarts
 public import Groups.FreeExtension
 public import Groups.Ordered.DegeneratePictures
 public import Groups.Ordered.Main
@@ -23,4 +26,5 @@ public import Groups.Transfer.LinePower
 public import Groups.Transfer.ProfileStarCoset
 public import Groups.Transfer.ReducedWords
 public import Groups.Transfer.StarLocalLabels
+public import Groups.Transfer.StarVisitPorts
 public import Groups.Transfer.TransitionGluing

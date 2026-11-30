@@ -3,6 +3,7 @@ module
 public import Groups.Acyclic.ChainQuotient
 public import Groups.Acyclic.Retractions
 public import Mathlib.Basic.Finite.Sigma
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.BigOperators.Group.List.Defs
 public import Mathlib.GroupTheory.Coset.Basic
 public import Mathlib.GroupTheory.FreeGroup.Basic
@@ -47,7 +48,7 @@ variable (hdisjoint : ∀ i j k : Fin n, j.val = i.val + 1 → k.val = j.val + 1
     x ∈ anchor k • (alphabetSubgroup s (D k) : Set G))
 
 /-- The open chain identifies equal representatives in consecutive blocks. -/
-def seams : ChainSeams (Raw s D anchor) (fun x => x.1.val) where
+@[expose] def seams : ChainSeams (Raw s D anchor) (fun x => x.1.val) where
   seam x y := y.1.val = x.1.val + 1 ∧ x.2.1 = y.2.1
   successor := fun _ _ h => h.1
   right_unique := fun _ _ _ h₁ h₂ =>
@@ -138,6 +139,11 @@ theorem letterInvolution_value (a : I) (x : Raw s D anchor) (h : a ∈ D x.1) :
   change (actRaw s D anchor a x).2.1 = _
   rw [actRaw_apply_of_mem s D anchor x h]
 
+@[simp]
+theorem mem_letterInvolution_supported (a : I) (x : Raw s D anchor) :
+    x ∈ (letterInvolution s D anchor hdisjoint hinv a).supported ↔ a ∈ D x.1 :=
+  Iff.rfl
+
 
 abbrev Vertices := (seams s D anchor hdisjoint).Vertices
 
@@ -157,12 +163,28 @@ theorem card_vertices_le [Finite G] :
     _ ≤ Nat.card (Fin n × G) := Nat.card_le_card_of_injective f hinj
     _ = _ := by rw [Nat.card_prod, Nat.card_fin]
 
+/-- Bound the number of chain vertices by the largest block size. The
+ambient group may be much bigger than its proper alphabet subgroups. -/
+theorem card_vertices_le_of_blocks [Finite G] {b : ℕ}
+    (hb : ∀ i, Nat.card (alphabetSubgroup s (D i)) ≤ b) :
+    Nat.card (Vertices s D anchor hdisjoint) ≤ n * b := by
+  have hquot : Function.Surjective (seams s D anchor hdisjoint).quotientMap :=
+    Quotient.mk_surjective
+  calc
+    Nat.card (Vertices s D anchor hdisjoint) ≤ Nat.card (Raw s D anchor) :=
+      Nat.card_le_card_of_surjective _ hquot
+    _ = ∑ i : Fin n, Nat.card (alphabetSubgroup s (D i)) :=
+      Nat.card_congr (Equiv.sigmaCongrRight fun i =>
+        (alphabetSubgroup s (D i)).leftCosetEquivSubgroup (anchor i)) |>.trans Nat.card_sigma
+    _ ≤ ∑ _ : Fin n, b := Finset.sum_le_sum fun i _ => hb i
+    _ = n * b := by simp
+
 /-- The canonical evaluation of words in the glued permutations. -/
-noncomputable def representation : FreeGroup I →* Equiv.Perm (Vertices s D anchor hdisjoint) :=
+@[expose] noncomputable def representation : FreeGroup I →* Equiv.Perm (Vertices s D anchor hdisjoint) :=
   FreeGroup.lift fun a => (letterInvolution s D anchor hdisjoint hinv a).glue
 
 /-- Embed a point of a block in the chain. -/
-def point (i : Fin n) (x : ↥(anchor i • (alphabetSubgroup s (D i) : Set G))) :
+@[expose] def point (i : Fin n) (x : ↥(anchor i • (alphabetSubgroup s (D i) : Set G))) :
     Vertices s D anchor hdisjoint :=
   (seams s D anchor hdisjoint).quotientMap ⟨i, x⟩
 

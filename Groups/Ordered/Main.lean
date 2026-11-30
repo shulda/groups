@@ -1,8 +1,10 @@
 module
 
 public import Groups.Acyclic.PictureInput
+public import Groups.Acyclic.AcyclicAlphabet
 public import Groups.OrderedPictureAssembly
 public import Groups.Transfer.FiniteTransfer
+public import Groups.Transfer.ProfileStarCircuit
 
 public section
 
@@ -22,5 +24,24 @@ theorem finiteOrderedGroupRamsey_of_acyclic_alphabets
     development
     (hasFiniteFamilyTransfer_of_subgroupTransfer
       (Transfer.hasSubgroupFamilyTransfer_of_star_preservation preservation eppa))
+
+/-- The finite transfer is supplied by the star product theorem and
+integer metric EPPA. The other inputs are the acyclic groups and planar
+development. -/
+theorem finiteOrderedGroupRamsey_of_acyclic_alphabets_and_metricEPPA
+    (acyclic : FiniteAcyclicAlphabet.{0} 5)
+    (development : HasPlanarDevelopment)
+    (eppa : ∀ d, FiniteBoundedMetricsHaveEPPA.{0} d) :
+    FiniteOrderedGroupRamsey :=
+  finiteOrderedGroupRamsey_of_acyclic_alphabets acyclic development
+    Transfer.hasStarProfilePreservation eppa
+
+/-- Finite acyclic groups give the sparse picture input at cutoff five. -/
+theorem finiteOrderedGroupRamsey_of_planarDevelopment_and_metricEPPA
+    (development : HasPlanarDevelopment)
+    (eppa : ∀ d, FiniteBoundedMetricsHaveEPPA.{0} d) :
+    FiniteOrderedGroupRamsey :=
+  finiteOrderedGroupRamsey_of_acyclic_alphabets_and_metricEPPA
+    (finiteAcyclicAlphabet 5) development eppa
 
 end RamseyGroups

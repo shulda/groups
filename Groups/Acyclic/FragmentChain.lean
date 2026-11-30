@@ -36,7 +36,7 @@ namespace CosetFragment
 variable (hinter : ∀ D E, K D ⊓ K E = K (D ∩ E))
 
 /-- The smaller coset containing a given point of a block. -/
-def ofPoint (i : Fin n) (x : G) (hx : x ∈ anchor i • (K (D i) : Set G)) :
+@[expose] def ofPoint (i : Fin n) (x : G) (hx : x ∈ anchor i • (K (D i) : Set G)) :
     CosetFragment K D anchor M :=
   ⟨i, x • (K (D i ∩ M) : Set G), ⟨x, hx, rfl⟩⟩
 
@@ -55,7 +55,7 @@ theorem carrier_subset (F : CosetFragment K D anchor M) :
     ((mem_leftCoset_iff _).1 hx))
 
 /-- Two consecutive fragments are linked if they share a point. -/
-def Adjacent (F H : CosetFragment K D anchor M) : Prop :=
+@[expose] def Adjacent (F H : CosetFragment K D anchor M) : Prop :=
   H.tag.val = F.tag.val + 1 ∧ (F.carrier ∩ H.carrier).Nonempty
 
 private theorem eq_of_tag_eq_of_common {F H : CosetFragment K D anchor M}

@@ -203,6 +203,9 @@ structure ShellingIncidence (top : X) (path : List X) where
   lowerSimple : (lower.edges.map DiagramEdge.source ++ [1]).Nodup
   forwardIncidence : (faces.flatMap DiagramTriangle.forward ++ lower.edges).Perm edges
   backwardIncidence : (faces.flatMap DiagramTriangle.backward ++ [topEdge]).Perm edges
+  edgeBirthOrder : ∀ f ∈ faces, ∀ e ∈ f.forward, ∀ e' ∈ f.backward, e.id < e'.id
+  faceEdges_injective : ∀ ⦃f g : T.DiagramTriangle⦄, f ∈ faces → g ∈ faces →
+    (∀ e, e ∈ f.edges ↔ e ∈ g.edges) → f = g
 
 namespace ShellingIncidence
 
@@ -232,6 +235,8 @@ def initial (top : X) : T.ShellingIncidence top [top] where
   lowerSimple := by simp [DiagramPath.single, DiagramPath.edges, initialEdge]
   forwardIncidence := .refl _
   backwardIncidence := .refl _
+  edgeBirthOrder := by simp
+  faceEdges_injective := by simp
 
 private theorem perm_move_block {α : Type*} (left block right : List α) :
     (left ++ block ++ right).Perm (block ++ (left ++ right)) :=
@@ -297,6 +302,29 @@ private theorem names_fresh (D : T.ShellingIncidence top path)
   obtain ⟨e, he, rfl⟩ := List.mem_map.mp hm
   exact (Nat.not_lt_of_ge hn) (D.idBound _ he)
 
+theorem face_edge_mem (D : T.ShellingIncidence top path)
+    {f : T.DiagramTriangle} (hf : f ∈ D.faces) {e : DiagramEdge X} (he : e ∈ f.edges) :
+    e ∈ D.edges := by
+  rcases List.mem_append.mp (f.edges_perm_orientations.mem_iff.mp he) with h | h
+  · exact D.forwardIncidence.mem_iff.mp (List.mem_append_left _ (List.mem_flatMap.mpr ⟨f, hf, h⟩))
+  · exact D.backwardIncidence.mem_iff.mp (List.mem_append_left _ (List.mem_flatMap.mpr ⟨f, hf, h⟩))
+
+private theorem faceEdges_injective_cons (D : T.ShellingIncidence top path)
+    {f : T.DiagramTriangle} {e : DiagramEdge X} (he : e ∈ f.edges) (hfresh : e ∉ D.edges) :
+    ∀ ⦃g h : T.DiagramTriangle⦄, g ∈ f :: D.faces → h ∈ f :: D.faces →
+      (∀ a, a ∈ g.edges ↔ a ∈ h.edges) → g = h := by
+  intro g h hg hh hedges
+  rcases List.mem_cons.mp hg with hgf | hg
+  · subst g
+    rcases List.mem_cons.mp hh with hhf | hh
+    · subst h
+      rfl
+    · exact (hfresh (D.face_edge_mem hh ((hedges e).mp he))).elim
+  · rcases List.mem_cons.mp hh with hhf | hh
+    · subst h
+      exact (hfresh (D.face_edge_mem hg ((hedges e).mpr he))).elim
+    · exact D.faceEdges_injective hg hh hedges
+
 /-- Attach a face along one lower edge, replacing it by two new lower edges. -/
 theorem exists_expand {before after : List X} (i : ι) (a b : G i)
     (D : T.ShellingIncidence top (before ++ [T.entry i (a * b)] ++ after)) :
@@ -343,7 +371,9 @@ theorem exists_expand {before after : List X} (i : ι) (a b : G i)
       verticesCovered := ?_
       lowerSimple := ?_
       forwardIncidence := ?_
-      backwardIncidence := ?_ }, rfl, by simp, rfl⟩
+      backwardIncidence := ?_
+      edgeBirthOrder := ?_
+      faceEdges_injective := ?_ }, rfl, by simp, rfl⟩
   · exact List.nodup_cons.mpr ⟨by simpa [e₁, e₂] using D.names_fresh (Nat.le_refl _),
       List.nodup_cons.mpr ⟨D.names_fresh (Nat.le_succ _), D.idsDistinct⟩⟩
   · intro j hj
@@ -378,6 +408,21 @@ theorem exists_expand {before after : List X} (i : ι) (a b : G i)
   · simpa [hp', f, DiagramTriangle.forward] using
       perm_splice (cut := [e]) (paste := [e₁, e₂]) (by simpa [hp] using D.forwardIncidence)
   · simpa [f, DiagramTriangle.backward] using D.backwardIncidence.cons e₂ |>.cons e₁
+  · intro j hj g hg g' hg'
+    rcases List.mem_cons.mp hj with rfl | hj
+    · have hge : g = e := by simpa [f, DiagramTriangle.forward] using hg
+      have hnew : g' = e₁ ∨ g' = e₂ := by simpa [f, DiagramTriangle.backward] using hg'
+      have hold := D.idBound e (D.lower_mem (hp ▸ by simp))
+      subst g
+      rcases hnew with rfl | rfl
+      · exact hold
+      · exact Nat.lt_succ_of_lt hold
+    · exact D.edgeBirthOrder j hj g hg g' hg'
+  · apply D.faceEdges_injective_cons (e := e₁)
+    · simp [f, DiagramTriangle.edges]
+    · intro he₁
+      have h := D.idBound _ he₁
+      exact (Nat.lt_irrefl _) h
 
 /-- Attach a face along two lower edges, replacing them by one new lower edge. -/
 theorem exists_contract {before after : List X} (i : ι) (a b : G i)
@@ -425,7 +470,9 @@ theorem exists_contract {before after : List X} (i : ι) (a b : G i)
       verticesCovered := ?_
       lowerSimple := ?_
       forwardIncidence := ?_
-      backwardIncidence := ?_ }, rfl, rfl, rfl⟩
+      backwardIncidence := ?_
+      edgeBirthOrder := ?_
+      faceEdges_injective := ?_ }, rfl, rfl, rfl⟩
   · exact List.nodup_cons.mpr ⟨D.names_fresh (Nat.le_refl _), D.idsDistinct⟩
   · intro j hj
     rcases List.mem_cons.mp hj with rfl | hj
@@ -445,6 +492,18 @@ theorem exists_contract {before after : List X} (i : ι) (a b : G i)
   · simpa [hp', face, DiagramTriangle.forward] using
       perm_splice (cut := [e, f]) (paste := [d]) (by simpa [hp] using D.forwardIncidence)
   · simpa [face, DiagramTriangle.backward] using D.backwardIncidence.cons d
+  · intro j hj g hg g' hg'
+    rcases List.mem_cons.mp hj with rfl | hj
+    · have hge : g = e ∨ g = f := by simpa [face, DiagramTriangle.forward] using hg
+      have hnew : g' = d := by simpa [face, DiagramTriangle.backward] using hg'
+      subst g'
+      rcases hge with rfl | rfl <;> exact D.idBound _ (D.lower_mem (hp ▸ by simp))
+    · exact D.edgeBirthOrder j hj g hg g' hg'
+  · apply D.faceEdges_injective_cons (e := d)
+    · simp [face, DiagramTriangle.edges]
+    · intro hd
+      have h := D.idBound _ hd
+      exact (Nat.lt_irrefl _) h
 
 /-- Realize a sequence of attachments with explicit, consistently numbered
 vertices, edges, faces and both incidences at every edge. -/
@@ -535,13 +594,6 @@ private theorem degree_ge_two (D : T.ShellingIncidence top path) {a b : DiagramE
   omega
 
 
-theorem face_edge_mem (D : T.ShellingIncidence top path)
-    {f : T.DiagramTriangle} (hf : f ∈ D.faces) {e : DiagramEdge X} (he : e ∈ f.edges) :
-    e ∈ D.edges := by
-  rcases List.mem_append.mp (f.edges_perm_orientations.mem_iff.mp he) with h | h
-  · exact D.forwardIncidence.mem_iff.mp (List.mem_append_left _ (List.mem_flatMap.mpr ⟨f, hf, h⟩))
-  · exact D.backwardIncidence.mem_iff.mp (List.mem_append_left _ (List.mem_flatMap.mpr ⟨f, hf, h⟩))
-
 theorem face_of_interior_edge {bottom : X} (D : T.ShellingIncidence top [bottom])
     {e : DiagramEdge X} (he : e ∈ D.edges) {v : Nat} (hv : v ∈ [e.source, e.target])
     (hi : 2 ≤ v) : ∃ f ∈ D.faces, e ∈ f.edges := by
@@ -567,14 +619,13 @@ theorem interior_degree_ge_two {bottom : X} (D : T.ShellingIncidence top [bottom
   obtain ⟨e', he', different, hj''⟩ := f.other_incident_edge hfe hj'
   exact D.degree_ge_two he (D.face_edge_mem hf he') different hj' hj''
 
-/-- An equality of distinct generators gives an actual bigon with a vertex
-strictly inside its boundary and of edge degree at most five. -/
-theorem low_degree_bigon_of_generator_eq {top bottom : X} (hne : top ≠ bottom)
-    (h : T.generator top = T.generator bottom) :
-    ∃ (D : T.ShellingIncidence top [bottom]) (e : DiagramEdge X) (v : Nat),
-      D.lower.edges = [e] ∧ D.topEdge.id ≠ e.id ∧ 2 ≤ v ∧ v < D.vertexCount ∧
-        2 ≤ D.degree v ∧ D.degree v ≤ 5 := by
-  obtain ⟨D, e, hlower, hids, heuler, hfaces⟩ := bigon_of_generator_eq hne h
+/-- The Euler and side counts of a bigon give an interior vertex of
+degree at most five. -/
+theorem low_degree_of_bigon_counts {bottom : X} (D : T.ShellingIncidence top [bottom])
+    (e : DiagramEdge X) (hlower : D.lower.edges = [e]) (hids : D.topEdge.id ≠ e.id)
+    (heuler : D.vertexCount + D.faces.length = D.edges.length + 1)
+    (hfaces : 3 * D.faces.length + 2 = 2 * D.edges.length) :
+    ∃ v : Nat, 2 ≤ v ∧ v < D.vertexCount ∧ 2 ≤ D.degree v ∧ D.degree v ≤ 5 := by
   obtain ⟨e', hs, ht, _, he'⟩ := D.lower.exists_singleton
   have hab : e = e' := by simpa only [hlower, List.cons.injEq, and_true] using he'
   subst e'
@@ -606,8 +657,19 @@ theorem low_degree_bigon_of_generator_eq {top bottom : X} (hne : top ≠ bottom)
     (D.degree 0) (D.degree 1) (by rw [hdLength]; exact heuler) hfaces hsum degree₀ degree₁
   obtain ⟨n, hn, rfl⟩ := List.mem_map.mp hd
   have hn' := List.mem_range.mp hn
-  exact ⟨D, e, n + 2, hlower, hids, by omega, by omega,
+  exact ⟨n + 2, by omega, by omega,
     D.interior_degree_ge_two (by omega) (by omega), hsmall⟩
+
+/-- An equality of distinct generators gives an actual bigon with a vertex
+strictly inside its boundary and of edge degree at most five. -/
+theorem low_degree_bigon_of_generator_eq {top bottom : X} (hne : top ≠ bottom)
+    (h : T.generator top = T.generator bottom) :
+    ∃ (D : T.ShellingIncidence top [bottom]) (e : DiagramEdge X) (v : Nat),
+      D.lower.edges = [e] ∧ D.topEdge.id ≠ e.id ∧ 2 ≤ v ∧ v < D.vertexCount ∧
+        2 ≤ D.degree v ∧ D.degree v ≤ 5 := by
+  obtain ⟨D, e, hlower, hids, heuler, hfaces⟩ := bigon_of_generator_eq hne h
+  obtain ⟨v, hvi, hvb, hd₂, hd₅⟩ := D.low_degree_of_bigon_counts e hlower hids heuler hfaces
+  exact ⟨D, e, v, hlower, hids, hvi, hvb, hd₂, hd₅⟩
 
 end ShellingIncidence
 end MultiplicationTables

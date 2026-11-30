@@ -157,6 +157,36 @@ theorem glue_apply_of_supported {x : V} (hx : x ∈ P.supported) :
 theorem glue_involution (x : C.Vertices) : P.glue (P.glue x) = x :=
   P.act_involutive x
 
+/-- Without a supported representative, the involution fixes the vertex. -/
+theorem glue_apply_of_no_support {v : C.Vertices}
+    (h : ∀ x ∈ P.supported, C.quotientMap x ≠ v) : P.glue v = v := by
+  classical
+  have hn : ¬ ∃ y, step P v y := by
+    rintro ⟨y, x, hx, hv, _⟩
+    exact h x hx hv
+  change act P v = v
+  rw [act, dite_eq_right hn]
+
+/-- An action on a seam quotient agrees with an action on a larger seam
+quotient if the map preserves supported steps and every supported
+representative of an image vertex is accounted for. -/
+theorem glue_equivariant {V' : Type u} {block' : V' → ℕ} {C' : ChainSeams V' block'}
+    (P' : C'.OpenInvolution) (f : C.Vertices → C'.Vertices) (raw : V → V')
+    (hf : ∀ x, f (C.quotientMap x) = C'.quotientMap (raw x))
+    (hs : ∀ x ∈ P.supported, raw x ∈ P'.supported)
+    (hp : ∀ x ∈ P.supported, raw (P.perm x) = P'.perm (raw x))
+    (hlift : ∀ v, ∀ y ∈ P'.supported, C'.quotientMap y = f v →
+      ∃ x ∈ P.supported, C.quotientMap x = v) :
+    ∀ v, f (P.glue v) = P'.glue (f v) := by
+  classical
+  intro v
+  by_cases hv : ∃ x ∈ P.supported, C.quotientMap x = v
+  · obtain ⟨x, hx, rfl⟩ := hv
+    rw [P.glue_apply_of_supported hx, hf, hf, P'.glue_apply_of_supported (hs x hx), hp x hx]
+  · rw [P.glue_apply_of_no_support (fun x hx he => hv ⟨x, hx, he⟩)]
+    symm
+    exact P'.glue_apply_of_no_support fun y hy he => hv (hlift v y hy he)
+
 end OpenInvolution
 
 end ChainSeams
