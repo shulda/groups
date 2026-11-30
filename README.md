@@ -16,18 +16,21 @@ Lean and Mathlib are pinned by `lean-toolchain` and `lake-manifest.json`.
 
 ## Proof status
 
-`RamseyGroups.FiniteOrderedGroupRamsey` states the target.
-`RamseyGroups.finiteOrderedGroupRamsey_of_sparsePictures` proves it from three
-explicit hypotheses: sparse Ramsey pictures, planar development of compatible
-tables, and finite transfer of marked subgroup families.
+`RamseyGroups.FiniteOrderedGroupRamsey` states the target for one linear order.
+`RamseyGroups.finiteOrderedGroupRamsey_of_acyclic_alphabets` gives the integrated
+reduction with explicit hypotheses.
 
-The checked development includes coset lift geometry, the reduction to a common
-identity, presentations of multiplication tables, and short polygon
-retriangulations. It proves the finite profile quotient construction from
-bounded integer metric EPPA and a finite-index normal free subgroup, using
-Rosendal's subgroup-product separation argument. The transfer modules also
-formalize the group maps associated with Hales–Jewett lines.
+- The sparse picture construction includes the finite set Ramsey theorem,
+  overlap normalization, the Hales–Jewett partite construction with closed
+  separations, and elimination of induced squares and pentagons. Its remaining
+  input is the existence of finite acyclic alphabet groups at cutoff five.
+- The table presentation turns a collision of distinct generators into a
+  labelled bigon with an interior vertex of degree between two and five. The
+  code checks the oriented edge incidences and face permutation. The remaining
+  argument establishes injectivity by operations on planar maps.
+- Finite transfer includes the proof of virtual freeness, the coset tree and
+  the Hales–Jewett iteration. The remaining geometric argument proves that
+  one star step turns the product bound `2L` into the bound `L`.
 
-The remaining proof obligations are the full sparse picture construction,
-the planar disk argument for injectivity of table development, and the
-Bass–Serre product argument needed to iterate finite family transfer.
+The finite quotient construction uses Rosendal's subgroup-product separation
+argument. It takes bounded integer metric EPPA as a hypothesis.

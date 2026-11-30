@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Data.Finset.Sort
 public import Mathlib.Order.Prod.Lex.Basic
+import Groups.FiniteSetRamsey
 
 @[expose] public section
 
@@ -27,6 +28,29 @@ def FiniteTupleRamsey (K : Type z) (m n : Nat) : Prop :=
     ∃ I : Finset (Fin N), n ≤ I.card ∧
       ∀ a b : Fin m → Fin N, StrictMono a → StrictMono b →
         (∀ i, a i ∈ I) → (∀ i, b i ∈ I) → colour a = colour b
+
+/-- Increasing tuples are the unique ordered enumerations of their ranges. -/
+theorem finiteTupleRamsey (K : Type z) [Fintype K] [Nonempty K] (m n : ℕ) :
+    FiniteTupleRamsey K m n := by
+  classical
+  obtain ⟨N, hN⟩ := finiteSetRamsey (K := K) m n
+  refine ⟨N, fun colour => ?_⟩
+  let col (S : Finset (Fin N)) : K :=
+    if h : S.card = m then colour (S.orderEmbOfFin h) else Classical.choice inferInstance
+  obtain ⟨U, _, hn, c, hc⟩ := hN (Fin N) Finset.univ (by simp) col
+  have mono {a : Fin m → Fin N} (ha : StrictMono a) (hm : ∀ i, a i ∈ U) :
+      colour a = c := by
+    let S := Finset.univ.image a
+    have hS : S.card = m := by
+      rw [Finset.card_image_of_injective _ ha.injective, Finset.card_univ, Fintype.card_fin]
+    have mem (i : Fin m) : a i ∈ S := Finset.mem_image_of_mem a (Finset.mem_univ i)
+    have sub : S ⊆ U := by
+      intro x hx
+      obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
+      exact hm i
+    rw [Finset.orderEmbOfFin_unique hS mem ha]
+    simpa only [col, dite_eq_left hS] using hc S sub hS
+  exact ⟨U, hn, fun _ _ ha hb haU hbU => (mono ha haU).trans (mono hb hbU).symm⟩
 
 /-- Use all increasing placements into a sufficiently long chain as the base
 picture. A colouring here is of the actual set of vertices of each mark. -/
