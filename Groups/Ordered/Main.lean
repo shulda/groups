@@ -2,6 +2,7 @@ module
 
 public import Groups.Acyclic.PictureInput
 public import Groups.Acyclic.AcyclicAlphabet
+public import Groups.Development.LabelledMapReduction
 public import Groups.OrderedPictureAssembly
 public import Groups.Transfer.FiniteTransfer
 public import Groups.Transfer.ProfileStarCircuit
@@ -43,5 +44,24 @@ theorem finiteOrderedGroupRamsey_of_planarDevelopment_and_metricEPPA
     FiniteOrderedGroupRamsey :=
   finiteOrderedGroupRamsey_of_acyclic_alphabets_and_metricEPPA
     (finiteAcyclicAlphabet 5) development eppa
+
+/-- A global replacement of a short interior star is the remaining
+diagrammatic input to the ordered Ramsey theorem. -/
+def HasShortStarReplacement : Prop :=
+  ∀ (I : Type) [Finite I] (G : I → Type) [∀ i, Group (G i)] (X : Type) [Finite X]
+    (tables : MultiplicationTables I G X), tables.TrianglesCovered →
+    MultiplicationTables.LabelledMap.StarReplacement tables
+
+theorem hasPlanarDevelopment_of_shortStarReplacement
+    (replace : HasShortStarReplacement) : HasPlanarDevelopment := by
+  intro I _ G _ X _ tables htri hshort
+  exact MultiplicationTables.LabelledMap.generator_injective_of_star_replacement
+    hshort htri (replace I G X tables htri)
+
+theorem finiteOrderedGroupRamsey_of_shortStarReplacement_and_metricEPPA
+    (replace : HasShortStarReplacement)
+    (eppa : ∀ d, FiniteBoundedMetricsHaveEPPA.{0} d) : FiniteOrderedGroupRamsey :=
+  finiteOrderedGroupRamsey_of_planarDevelopment_and_metricEPPA
+    (hasPlanarDevelopment_of_shortStarReplacement replace) eppa
 
 end RamseyGroups

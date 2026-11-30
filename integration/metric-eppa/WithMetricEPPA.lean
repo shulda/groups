@@ -26,4 +26,10 @@ theorem finiteOrderedGroupRamsey_of_planarDevelopment
   finiteOrderedGroupRamsey_of_planarDevelopment_and_metricEPPA development
     finiteBoundedMetricsHaveEPPA
 
+/-- With metric EPPA supplied, only global short star replacement remains. -/
+theorem finiteOrderedGroupRamsey_of_shortStarReplacement
+    (replace : HasShortStarReplacement) : FiniteOrderedGroupRamsey :=
+  finiteOrderedGroupRamsey_of_shortStarReplacement_and_metricEPPA replace
+    finiteBoundedMetricsHaveEPPA
+
 end RamseyGroups

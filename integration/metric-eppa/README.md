@@ -10,6 +10,7 @@ avoid expensive elaboration of two witness projections on Lean 4.35. The
 lockfile supplies the root Groups project's Mathlib revision to both
 packages.
 
-`RamseyGroups.finiteOrderedGroupRamsey_of_planarDevelopment` supplies metric
-EPPA and leaves the planar development hypothesis.
+`RamseyGroups.finiteOrderedGroupRamsey_of_shortStarReplacement` supplies
+metric EPPA and reduces the theorem to replacing a short interior star
+in the spherical labelled map.
 `RamseyGroups.finiteBoundedMetricsHaveEPPA` is available independently.

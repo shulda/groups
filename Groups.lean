@@ -11,7 +11,14 @@ public import Groups.Development.Polygons
 public import Groups.Development.Boundary
 public import Groups.Development.Darts
 public import Groups.Development.DegreeTwo
+public import Groups.Development.DeleteEdgeConnected
+public import Groups.Development.InsertDiagonal
+public import Groups.Development.LabelledMapCurvature
+public import Groups.Development.LabelledMapLinks
+public import Groups.Development.LensCut
+public import Groups.Development.LinkBoundary
 public import Groups.Development.ParallelCut
+public import Groups.Development.ReplacementLabels
 public import Groups.Development.StarDarts
 public import Groups.FreeExtension
 public import Groups.Ordered.DegeneratePictures

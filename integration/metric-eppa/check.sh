@@ -40,11 +40,11 @@ import Lean.Util.CollectAxioms
 open Lean Elab Command
 
 run_cmd do
-  let declaration := `RamseyGroups.finiteOrderedGroupRamsey_of_planarDevelopment
+  let declaration := `RamseyGroups.finiteOrderedGroupRamsey_of_shortStarReplacement
   let axioms ← collectAxioms declaration
   let expected := #[`propext, `Classical.choice, `Quot.sound]
   unless axioms.all expected.contains do
     throwError "Unexpected axioms in {declaration}: {axioms}"
 
-#print axioms RamseyGroups.finiteOrderedGroupRamsey_of_planarDevelopment
+#print axioms RamseyGroups.finiteOrderedGroupRamsey_of_shortStarReplacement
 EOF_LEAN

@@ -23,6 +23,16 @@ theorem reaches_flip (flip face : Equiv.Perm A) (a : A) :
 theorem reaches_face (flip face : Equiv.Perm A) (a : A) :
     Reaches flip face a (face a) := .rel _ _ (Or.inr rfl)
 
+theorem reaches_of_face_sameCycle [Finite A] {flip face : Equiv.Perm A} {a b : A}
+    (h : face.SameCycle a b) : Reaches flip face a b := by
+  obtain ⟨k, rfl⟩ := h.exists_nat_pow_eq
+  clear h
+  induction k with
+  | zero => exact .refl _
+  | succ k ih =>
+    rw [pow_succ', Equiv.Perm.mul_apply]
+    exact .trans _ _ _ ih (reaches_face flip face _)
+
 /-- The darts reachable from a given dart are closed under both moves. -/
 abbrev Component (flip face : Equiv.Perm A) (a : A) := {b : A // Reaches flip face a b}
 
@@ -35,6 +45,19 @@ def componentFace (flip face : Equiv.Perm A) (a : A) : Equiv.Perm (Component fli
   face.subtypePerm fun x =>
     ⟨fun h => .trans _ _ _ h (.symm _ _ (reaches_face flip face x)),
       fun h => .trans _ _ _ h (reaches_face flip face x)⟩
+
+theorem component_rotation_sameCycle {flip face : Equiv.Perm A} {a : A}
+    {x y : Component flip face a} :
+    (componentFace flip face a * componentFlip flip face a).SameCycle x y ↔
+      (face * flip).SameCycle x.val y.val := by
+  let closed (z : A) : Reaches flip face a ((face * flip) z) ↔ Reaches flip face a z :=
+    have h := EqvGen.trans _ _ _ (reaches_flip flip face z) (reaches_face flip face (flip z))
+    ⟨fun hz => .trans _ _ _ hz (.symm _ _ h), fun hz => .trans _ _ _ hz h⟩
+  have hr : (face * flip).subtypePerm closed =
+      componentFace flip face a * componentFlip flip face a := by
+    ext
+    rfl
+  rw [← hr, Equiv.Perm.sameCycle_subtypePerm]
 
 theorem componentFlip_involutive {flip face : Equiv.Perm A}
     (h : Function.Involutive flip) (a : A) : Function.Involutive (componentFlip flip face a) :=
@@ -70,6 +93,11 @@ The faces are preserved, and the vertex cycles may separate along the cut. -/
 def switchFlip (flip : Equiv.Perm A) (a b : A) : Equiv.Perm A :=
   Equiv.swap a b * flip * Equiv.swap a b
 
+theorem switchFlip_comm (flip : Equiv.Perm A) (a b : A) :
+    switchFlip flip a b = switchFlip flip b a := by
+  unfold switchFlip
+  rw [Equiv.swap_comm a b]
+
 theorem switchFlip_involutive {flip : Equiv.Perm A} (h : Function.Involutive flip) (a b : A) :
     Function.Involutive (switchFlip flip a b) := by
   intro x
@@ -91,6 +119,16 @@ theorem switchFlip_right {flip : Equiv.Perm A} {a b : A}
     (haa : flip a ≠ a) (hab : flip a ≠ b) : switchFlip flip a b b = flip a := by
   simp only [switchFlip, Equiv.Perm.mul_apply, Equiv.swap_apply_right,
     Equiv.swap_apply_of_ne_of_ne haa hab]
+
+/-- Away from the cut and its reverse darts, the edge partner is unchanged. -/
+theorem switchFlip_apply_of_off_cut {flip : Equiv.Perm A} {a b x : A}
+    (hinv : Function.Involutive flip) (ha : x ≠ a) (hb : x ≠ b)
+    (hfa : x ≠ flip a) (hfb : x ≠ flip b) :
+    switchFlip flip a b x = flip x := by
+  have hopposite (y : A) (hy : x ≠ flip y) : flip x ≠ y :=
+    fun h => hy ((hinv x).symm.trans (congrArg flip h))
+  simp only [switchFlip, Equiv.Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne ha hb,
+    Equiv.swap_apply_of_ne_of_ne (hopposite a hfa) (hopposite b hfb)]
 
 /-- Re-pairing two equal labels preserves the inverse labelling of darts. -/
 theorem switchFlip_label {X : Type*} (flip : Equiv.Perm A) (label : A → X)
@@ -127,6 +165,75 @@ theorem rotation_switchFlip {flip : Equiv.Perm A} (face : Equiv.Perm A)
       rw [Equiv.swap_apply_of_ne_of_ne hxa hxb, Equiv.swap_apply_of_ne_of_ne ha hb]
   rw [switchFlip, hr]
   simp only [mul_assoc]
+
+/-- A parallel cut subdivides the old vertex orbits. -/
+theorem rotation_switch_sameCycle [Finite A] {flip face : Equiv.Perm A} {a b x y : A}
+    (hinv : Function.Involutive flip)
+    (hs : (face * flip).SameCycle a b)
+    (ht : (face * flip).SameCycle (flip a) (flip b))
+    (h : (face * switchFlip flip a b).SameCycle x y) :
+    (face * flip).SameCycle x y := by
+  let old := face * flip
+  let new := face * switchFlip flip a b
+  have swaps (u v z : A) (huv : old.SameCycle u v) : old.SameCycle z (Equiv.swap u v z) := by
+    by_cases hz : z = u
+    · subst z
+      rwa [Equiv.swap_apply_left]
+    by_cases hz' : z = v
+    · subst z
+      rw [Equiv.swap_apply_right]
+      exact huv.symm
+    rw [Equiv.swap_apply_of_ne_of_ne hz hz']
+  have step (z : A) : old.SameCycle z (new z) := by
+    let m := Equiv.swap a b z
+    let n := Equiv.swap (flip a) (flip b) m
+    have hn : old.SameCycle n (old n) := ⟨1, by simp⟩
+    change old.SameCycle z ((face * switchFlip flip a b) z)
+    rw [rotation_switchFlip face hinv]
+    exact (swaps _ _ z hs).trans ((swaps _ _ m ht).trans hn)
+  obtain ⟨k, hk⟩ := h.exists_nat_pow_eq
+  have iter (i : ℕ) : old.SameCycle x ((new ^ i) x) := by
+    induction i with
+    | zero => simpa only [pow_zero, Equiv.Perm.one_apply] using
+        Equiv.Perm.SameCycle.refl old x
+    | succ i ih =>
+      rw [pow_succ', Equiv.Perm.mul_apply]
+      exact ih.trans (step _)
+  exact hk ▸ iter k
+
+/-- A parallel cut in a loopless map keeps both components loopless. -/
+theorem switch_loopless [Finite A] {flip face : Equiv.Perm A} {a b : A}
+    (hinv : Function.Involutive flip) (hfixed : ∀ x, flip x ≠ x) (hsecond : flip a ≠ b)
+    (hs : (face * flip).SameCycle a b)
+    (ht : (face * flip).SameCycle (flip a) (flip b))
+    (hloopless : ∀ x, ¬ (face * flip).SameCycle x (flip x)) (x : A) :
+    ¬ (face * switchFlip flip a b).SameCycle x (switchFlip flip a b x) := by
+  intro hx
+  have hr := rotation_switch_sameCycle hinv hs ht hx
+  have hba : flip b ≠ a := fun e => hsecond ((congrArg flip e).symm.trans (hinv b))
+  by_cases ha : x = a
+  · subst x
+    rw [switchFlip_left hba (hfixed b)] at hr
+    exact hloopless a (hr.trans ht.symm)
+  by_cases hb : x = b
+  · subst x
+    rw [switchFlip_right (hfixed a) hsecond] at hr
+    exact hloopless b (hr.trans ht)
+  have hinv' := switchFlip_involutive hinv a b
+  by_cases hfa : x = flip a
+  · subst x
+    have h : switchFlip flip a b (flip a) = b := by
+      rw [← switchFlip_right (hfixed a) hsecond, hinv']
+    rw [h] at hr
+    exact hloopless a (hs.trans hr.symm)
+  by_cases hfb : x = flip b
+  · subst x
+    have h : switchFlip flip a b (flip b) = a := by
+      rw [← switchFlip_left hba (hfixed b), hinv']
+    rw [h] at hr
+    exact hloopless b (hs.symm.trans hr.symm)
+  rw [switchFlip_apply_of_off_cut hinv ha hb hfa hfb] at hr
+  exact hloopless x hr
 
 /-- Cutting two edges of a connected dart map leaves at most two components.
 They are represented by the two starting darts facing the cut. -/
@@ -210,6 +317,21 @@ theorem switch_separates_of_rotation_count [Fintype A]
   omega
 
 open PermutationEuler in
+/-- The two switches at the ends of a parallel pair split two distinct
+vertex cycles. -/
+theorem cycleCount_rotation_switch [Fintype A] {flip face : Equiv.Perm A} {a b : A}
+    (hinv : Function.Involutive flip) (hne : a ≠ b)
+    (hs : (face * flip).SameCycle a b)
+    (ht : (face * flip).SameCycle (flip a) (flip b))
+    (hends : ¬ (face * flip).SameCycle a (flip a)) :
+    cycleCount (face * switchFlip flip a b) = cycleCount (face * flip) + 2 := by
+  rw [rotation_switchFlip face hinv]
+  have hs' := (sameCycle_mul_swap_of_outside (face * flip) hends
+    (fun h => hends (h.trans ht.symm))).mpr hs
+  rw [cycleCount_mul_swap_of_sameCycle _ hne hs',
+    cycleCount_mul_swap_of_sameCycle _ (flip.injective.ne hne) ht]
+
+open PermutationEuler in
 /-- Two edges with the same distinct endpoints in a spherical dart map
 separate the map when their edge partners are switched. -/
 theorem switch_separates [Fintype A] {flip face : Equiv.Perm A} {a b : A}
@@ -220,21 +342,15 @@ theorem switch_separates [Fintype A] {flip face : Equiv.Perm A} {a b : A}
     (hs : (face * flip).SameCycle a b)
     (ht : (face * flip).SameCycle (flip a) (flip b))
     (hends : ¬ (face * flip).SameCycle a (flip a)) :
-    ¬ Reaches (switchFlip flip a b) face a b := by
-  apply switch_separates_of_rotation_count hinv hfixed hsecond hconn heuler
-  rw [rotation_switchFlip face hinv]
-  have hs' := (sameCycle_mul_swap_of_outside (face * flip) hends
-    (fun h => hends (h.trans ht.symm))).mpr hs
-  rw [cycleCount_mul_swap_of_sameCycle _ hne hs',
-    cycleCount_mul_swap_of_sameCycle _ (flip.injective.ne hne) ht]
+    ¬ Reaches (switchFlip flip a b) face a b :=
+  switch_separates_of_rotation_count hinv hfixed hsecond hconn heuler
+    (cycleCount_rotation_switch hinv hne hs ht hends)
 
 /-- Once the two sides separate, every dart belongs to exactly one side. -/
-noncomputable def switchComponentsEquiv {flip face : Equiv.Perm A} {a b : A}
-    (hinv : Function.Involutive flip) (hfixed : ∀ x, flip x ≠ x) (hsecond : flip a ≠ b)
-    (hconn : ∀ x y, Reaches flip face x y) (hsep : ¬ Reaches (switchFlip flip a b) face a b) :
-    Component (switchFlip flip a b) face a ⊕ Component (switchFlip flip a b) face b ≃ A := by
-  classical
-  let new := switchFlip flip a b
+noncomputable def componentsEquivOfCover {flip face : Equiv.Perm A} {a b : A}
+    (hcover : ∀ x, Reaches flip face a x ∨ Reaches flip face b x)
+    (hsep : ¬ Reaches flip face a b) :
+    Component flip face a ⊕ Component flip face b ≃ A := by
   apply Equiv.ofBijective (fun x => x.elim Subtype.val Subtype.val)
   constructor
   · intro x y he
@@ -246,8 +362,15 @@ noncomputable def switchComponentsEquiv {flip face : Equiv.Perm A} {a b : A}
       exact (hsep (.trans _ _ _ y.property (.symm _ _ (he ▸ x.property)))).elim
     · exact congrArg Sum.inr (Subtype.ext he)
   · intro x
-    rcases reaches_switchFlip hinv hfixed hsecond hconn x with hx | hx
+    rcases hcover x with hx | hx
     · exact ⟨.inl ⟨x, hx⟩, rfl⟩
     · exact ⟨.inr ⟨x, hx⟩, rfl⟩
+
+/-- The two components of a separating switch partition the original darts. -/
+noncomputable def switchComponentsEquiv {flip face : Equiv.Perm A} {a b : A}
+    (hinv : Function.Involutive flip) (hfixed : ∀ x, flip x ≠ x) (hsecond : flip a ≠ b)
+    (hconn : ∀ x y, Reaches flip face x y) (hsep : ¬ Reaches (switchFlip flip a b) face a b) :
+    Component (switchFlip flip a b) face a ⊕ Component (switchFlip flip a b) face b ≃ A :=
+  componentsEquivOfCover (reaches_switchFlip hinv hfixed hsecond hconn) hsep
 
 end RamseyGroups.DartMap

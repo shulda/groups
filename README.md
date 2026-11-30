@@ -26,17 +26,20 @@ reduces it to planar development and bounded integer metric EPPA.
   finite acyclic alphabet groups are constructed for arbitrary cutoffs.
 - The table presentation turns a collision of distinct generators into a
   labelled bigon with an interior vertex of degree between two and five.
-  The capped dart map is connected, its rotation orbits agree with the
-  numbered vertices, and switching a parallel pair gives exactly two
-  components. The checked link replacement keeps the numbered boundary
-  and its labels. To finish injectivity, the lens excision and star
-  replacement must be carried out on the class of minimal labelled maps.
+  A cut along parallel edges gives two spherical components. If one
+  parallel edge is interior, excising the lens gives a smaller labelled
+  bigon, with a new cap when the labels differ. An interior vertex of
+  degree two forces a parallel pair with equal labels. For a simple
+  link of length three to five, the replacement triangulation is
+  labelled and agrees on the boundary. The remaining step is to
+  install this replacement in the entire spherical map.
 - Finite transfer follows from bounded integer metric EPPA. It includes
   virtual freeness, the Bass–Serre coset tree, and the proof that a star step
   turns the product bound `2L` into the bound `L`. The finite quotient uses
   Rosendal's subgroup-product separation argument.
 
 The [optional EPPA integration](integration/metric-eppa) supplies the metric
-theorem from AllThoseEPPA. Its ordered Ramsey reduction has only the planar
-development hypothesis. The default build uses Mathlib alone and takes metric
-EPPA as a hypothesis.
+theorem from AllThoseEPPA. The declaration
+`RamseyGroups.finiteOrderedGroupRamsey_of_shortStarReplacement` takes only
+the replacement of the short star as a hypothesis. The default build
+uses Mathlib alone and takes metric EPPA as a hypothesis.

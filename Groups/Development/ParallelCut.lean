@@ -1,6 +1,6 @@
 module
 
-public import Groups.Development.DartSwitch
+public import Groups.Development.ComponentEuler
 public import Groups.Development.Connectedness
 public import Groups.Development.OrbitCounts
 
@@ -15,18 +15,29 @@ universe u v w
 variable {ι : Type v} {G : ι → Type w} [∀ i, Group (G i)] {X : Type u}
 variable {T : RamseyGroups.MultiplicationTables ι G X} {top : X} {path : List X}
 
-/-- In a realized spherical map a parallel pair gives a cut with exactly
-two components, without changing the permutation of the faces. -/
-noncomputable def parallelCut (D : T.ShellingIncidence top path)
+/-- Both sides of a parallel cut in a realized spherical map satisfy Euler
+equality with the restricted edge and face permutations. -/
+theorem parallelCut_spherical (D : T.ShellingIncidence top path)
     (hEuler : D.vertexCount + D.faces.length = D.edges.length + 1)
     (a b : D.Dart) (hab : a.val.edge ≠ b.val.edge)
     (hs : a.val.source = b.val.source) (ht : a.val.target = b.val.target)
     (hne : a.val.source ≠ a.val.target) :
     letI := Classical.decEq D.Dart
-    Component (switchFlip D.edgeFlip a b) D.faceSuccessor a ⊕
-      Component (switchFlip D.edgeFlip a b) D.faceSuccessor b ≃ D.Dart := by
+    let cut := switchFlip D.edgeFlip a b
+    letI : Fintype (Component cut D.faceSuccessor a) := Fintype.ofFinite _
+    letI : Fintype (Component cut D.faceSuccessor b) := Fintype.ofFinite _
+    (∀ x, Reaches cut D.faceSuccessor a x ∨ Reaches cut D.faceSuccessor b x) ∧
+      ¬ Reaches cut D.faceSuccessor a b ∧
+      (cycleCount (componentFace cut D.faceSuccessor a) +
+        cycleCount (componentFlip cut D.faceSuccessor a) +
+        cycleCount (componentFace cut D.faceSuccessor a * componentFlip cut D.faceSuccessor a) =
+        Fintype.card (Component cut D.faceSuccessor a) + 2) ∧
+      cycleCount (componentFace cut D.faceSuccessor b) +
+        cycleCount (componentFlip cut D.faceSuccessor b) +
+        cycleCount (componentFace cut D.faceSuccessor b * componentFlip cut D.faceSuccessor b) =
+        Fintype.card (Component cut D.faceSuccessor b) + 2 := by
   classical
-  letI : DecidableEq D.Dart := Classical.decEq D.Dart
+  let : DecidableEq D.Dart := Classical.decEq D.Dart
   have hw : Function.Involutive D.edgeFlip := fun x =>
     Subtype.ext (DiagramDart.reverse_involutive x.val)
   have hanb : a ≠ b := fun he => hab (congrArg (fun x : D.Dart => x.val.edge) he)
@@ -57,7 +68,19 @@ noncomputable def parallelCut (D : T.ShellingIncidence top path)
   have htarget : D.vertexRotation.SameCycle (D.edgeFlip a) (D.edgeFlip b) := by
     apply (same _ _).mpr
     simpa only [D.edgeFlip_source] using ht
-  exact switchComponentsEquiv hw D.edgeFlip_ne hfn hc
-    (switch_separates hw D.edgeFlip_ne hanb hfn hc hχ ((same _ _).mpr hs) htarget hends)
+  exact switch_cut_euler hw D.edgeFlip_ne hanb hfn hc hχ ((same _ _).mpr hs) htarget hends
+
+/-- In a realized spherical map a parallel pair gives a cut with exactly
+two components, without changing the permutation of the faces. -/
+noncomputable def parallelCut (D : T.ShellingIncidence top path)
+    (hEuler : D.vertexCount + D.faces.length = D.edges.length + 1)
+    (a b : D.Dart) (hab : a.val.edge ≠ b.val.edge)
+    (hs : a.val.source = b.val.source) (ht : a.val.target = b.val.target)
+    (hne : a.val.source ≠ a.val.target) :
+    letI := Classical.decEq D.Dart
+    Component (switchFlip D.edgeFlip a b) D.faceSuccessor a ⊕
+      Component (switchFlip D.edgeFlip a b) D.faceSuccessor b ≃ D.Dart := by
+  have h := D.parallelCut_spherical hEuler a b hab hs ht hne
+  exact componentsEquivOfCover h.1 h.2.1
 
 end RamseyGroups.MultiplicationTables.ShellingIncidence
