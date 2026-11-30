@@ -32,4 +32,9 @@ theorem finiteOrderedGroupRamsey_of_shortStarReplacement
   finiteOrderedGroupRamsey_of_shortStarReplacement_and_metricEPPA replace
     finiteBoundedMetricsHaveEPPA
 
+/-- The class of finite groups equipped with an arbitrary linear order
+has the Ramsey property. -/
+theorem finiteOrderedGroupRamsey : FiniteOrderedGroupRamsey :=
+  finiteOrderedGroupRamsey_of_metricEPPA finiteBoundedMetricsHaveEPPA
+
 end RamseyGroups

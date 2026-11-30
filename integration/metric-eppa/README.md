@@ -10,7 +10,6 @@ avoid expensive elaboration of two witness projections on Lean 4.35. The
 lockfile supplies the root Groups project's Mathlib revision to both
 packages.
 
-`RamseyGroups.finiteOrderedGroupRamsey_of_shortStarReplacement` supplies
-metric EPPA and reduces the theorem to replacing a short interior star
-in the spherical labelled map.
+`RamseyGroups.finiteOrderedGroupRamsey` proves the Ramsey property for
+finite groups with one arbitrary linear order.
 `RamseyGroups.finiteBoundedMetricsHaveEPPA` is available independently.

@@ -40,3 +40,7 @@ jobs:
           axiom-audit: true
           axiom-audit-root: Groups
           axiom-audit-allow: propext,Classical.choice,Quot.sound
+
+      - name: Build and audit the integrated Ramsey theorem
+        working-directory: integration/metric-eppa
+        run: ./check.sh

@@ -2,7 +2,7 @@ module
 
 public import Groups.Acyclic.PictureInput
 public import Groups.Acyclic.AcyclicAlphabet
-public import Groups.Development.LabelledMapReduction
+public import Groups.Development.StarReplacement
 public import Groups.OrderedPictureAssembly
 public import Groups.Transfer.FiniteTransfer
 public import Groups.Transfer.ProfileStarCircuit
@@ -63,5 +63,17 @@ theorem finiteOrderedGroupRamsey_of_shortStarReplacement_and_metricEPPA
     (eppa : ∀ d, FiniteBoundedMetricsHaveEPPA.{0} d) : FiniteOrderedGroupRamsey :=
   finiteOrderedGroupRamsey_of_planarDevelopment_and_metricEPPA
     (hasPlanarDevelopment_of_shortStarReplacement replace) eppa
+
+/-- Compatible tables with the sparse picture's short-cycle and triangle
+conditions inject into their group presentation. -/
+theorem hasPlanarDevelopment : HasPlanarDevelopment := by
+  intro I _ G _ X _ tables htri hshort
+  exact MultiplicationTables.LabelledMap.generator_injective hshort htri
+
+/-- Finite groups equipped with an arbitrary linear order form a Ramsey
+class, using bounded integer metric EPPA for the finite quotient. -/
+theorem finiteOrderedGroupRamsey_of_metricEPPA
+    (eppa : ∀ d, FiniteBoundedMetricsHaveEPPA.{0} d) : FiniteOrderedGroupRamsey :=
+  finiteOrderedGroupRamsey_of_planarDevelopment_and_metricEPPA hasPlanarDevelopment eppa
 
 end RamseyGroups
